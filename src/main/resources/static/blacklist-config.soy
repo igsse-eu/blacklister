@@ -12,9 +12,12 @@
  */
 {template .config}
 <div class="field-group">
-    <label for="blacklist">{getText('blacklister.config.label')}</label>
+    <label for="blacklist">Blacklisted commits</label>
     <textarea class="textarea long-field" id="blacklist" name="blacklist" rows="20" wrap="off">{if $config['blacklist']}{$config['blacklist']}{/if}</textarea>
-    <div class="description">{getText('blacklister.config.description')}</div>
+    <div class="description">
+        Enter one commit SHA per line. Lines starting with # are comments.
+        Any push that introduces a listed commit will be rejected.
+    </div>
     {if $errors and $errors['blacklist']}
         <div class="error">{$errors['blacklist']}</div>
     {/if}

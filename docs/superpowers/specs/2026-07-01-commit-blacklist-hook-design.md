@@ -61,14 +61,21 @@ number of blacklisted entries.
 ### Configuration form (`static/blacklist-config.soy`)
 - A Soy `<config-form>` template (`eu.igsse.bitbucket.blacklist.config`) rendering a single
   `<textarea name="blacklist">` seeded from the current `$config['blacklist']` setting
-  (Soy auto-escapes → no XSS). Registered via a web-resource with the `soyTransformer`.
-- The field name matches the settings key read by the hook. Enable/disable and Save/Cancel
-  are supplied by the Bitbucket hooks framework.
+  (Soy auto-escapes → no XSS). The field name matches the settings key read by the hook.
+  Enable/disable and Save/Cancel are supplied by the Bitbucket hooks framework.
+- **Server-side registration (critical):** a repository-hook `<config-form>` view is rendered
+  on the server, so the template is registered via a `<client-resource>` that depends on
+  `com.atlassian.bitbucket.server.bitbucket-web:server-soy-templates`. A client-side-only soy
+  transformation (`<transformation extension="soy">` → `.soy.js`) is NOT sufficient — it leaves
+  the config form blank / the hook without a working configuration screen.
+- Label/description text is inlined in the template (not `getText`) to avoid depending on
+  server-side i18n resolution during form rendering.
 
 ### Wiring (`atlassian-plugin.xml`)
-- `<repository-hook>` module referencing the hook class, with an `<config-form>` pointing at
-  the Soy view; plus the `soyTransformer` web-resource. i18n keys for the hook name,
-  description, form label and description live in `blacklister.properties`.
+- `<repository-hook>` module referencing the hook class, `<scopes><scope>repository</scope></scopes>`,
+  and a `<config-form>` pointing at the Soy view; plus the server-side `<client-resource>` soy
+  registration described above. i18n keys for the hook name/description live in
+  `blacklister.properties`.
 
 ## Testing
 - `BlacklistTest` (pure JUnit): comments, blanks, whitespace, casing, dedup, exact

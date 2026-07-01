@@ -28,20 +28,25 @@
                      class="eu.igsse.bitbucket.hook.BlacklistPreReceiveHook">
         <description key="blacklister.hook.description">Rejects pushes that introduce a blacklisted commit.</description>
         <icon>images/pluginIcon.png</icon>
+        <scopes>
+            <scope>repository</scope>
+        </scopes>
         <config-form name="Commit Blacklist Configuration" key="blacklist-hook-config">
             <view>eu.igsse.bitbucket.blacklist.config</view>
             <directory location="/static/"/>
         </config-form>
     </repository-hook>
 
-    <!-- Soy template rendering the hook's inline configuration form -->
-    <web-resource key="blacklist-hook-config-soy" name="Commit Blacklist Config Soy">
-        <dependency>com.atlassian.auiplugin:ajs</dependency>
-        <transformation extension="soy">
-            <transformer key="soyTransformer"/>
-        </transformation>
-        <resource type="download" name="blacklist-config.soy.js" location="/static/blacklist-config.soy"/>
-        <context>bitbucket.page.repository.settings</context>
-    </web-resource>
+    <!-- Register the config-form Soy template for SERVER-SIDE rendering. Bitbucket renders a
+         repository-hook <config-form> view on the server, so the raw template must be made
+         available through the server-soy-templates web-resource. A client-side-only soy
+         transformation (compiling to .soy.js) is NOT sufficient and leaves the form blank. -->
+    <client-resource key="blacklist-hook-config-serverside" name="Commit Blacklist Config Soy">
+        <directory location="/static/">
+            <include>/**/blacklist-config.soy</include>
+        </directory>
+        <dependency>com.atlassian.bitbucket.server.bitbucket-web:server-soy-templates</dependency>
+        <dependency>com.atlassian.bitbucket.server.bitbucket-web:global</dependency>
+    </client-resource>
 
 </atlassian-plugin>
