@@ -1,15 +1,18 @@
 # Commit Blacklister for Atlassian Bitbucket
 
 A Bitbucket Server / Data Center plugin that blocks pushes introducing blacklisted
-commits. It installs a per-repository pre-receive hook: any push whose revision list
-contains a listed commit SHA is rejected.
+commits or file contents. It installs a per-repository pre-receive hook: a push is
+rejected if its revision list contains a listed commit SHA, or if a pushed commit adds
+a file whose content (git blob SHA) is listed.
 
 - **Per-repository configuration.** Enabled and configured from *Repository Settings →
   Hooks* ("Commit Blacklist"). The hook is disabled by default.
-- **Simple config.** A single text area — one commit SHA per line; lines starting with
-  `#` are comments.
-- **Exact, O(1) matching.** SHAs are held in a hash set, so each pushed commit is checked
-  in constant time, independent of the blacklist size.
+- **Two lists.** Two text areas — blacklisted commit SHAs and blacklisted file-content
+  (blob) SHAs. One entry per line; lines starting with `#` are comments. A blob SHA
+  matches exact file content regardless of path or name.
+- **Exact, O(1) matching.** SHAs are held in a hash set, so each pushed commit/blob is
+  checked in constant time, independent of the blacklist size. Blob scanning only runs
+  when the blob list is non-empty.
 
 Target platform: Bitbucket 8.19.6 (Java 8, AMPS 9.9.1).
 

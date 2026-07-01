@@ -22,4 +22,16 @@
         <div class="error">{$errors['blacklist']}</div>
     {/if}
 </div>
+<div class="field-group">
+    <label for="blobBlacklist">Blacklisted file contents (blob SHAs)</label>
+    <textarea class="textarea long-field" id="blobBlacklist" name="blobBlacklist" rows="10" wrap="off">{if $config['blobBlacklist']}{$config['blobBlacklist']}{/if}</textarea>
+    <div class="description">
+        Enter one git blob SHA per line. Lines starting with # are comments.
+        Any push that adds or modifies a file to listed content will be rejected.
+        A blob SHA identifies exact file content, regardless of path or name.
+    </div>
+    {if $errors and $errors['blobBlacklist']}
+        <div class="error">{$errors['blobBlacklist']}</div>
+    {/if}
+</div>
 {/template}

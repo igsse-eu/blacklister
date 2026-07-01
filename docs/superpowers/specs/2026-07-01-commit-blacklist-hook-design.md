@@ -35,6 +35,22 @@ prefix-matching idea). The blacklist is a single `HashSet<String>` of normalised
 (trimmed, lower-cased) SHAs, so `contains(sha)` is O(1) and independent of the
 number of blacklisted entries.
 
+## Blob (file content) blacklist
+
+A second, independent list blocks pushes that introduce a file whose **git blob SHA**
+is listed. Because a blob SHA is content-addressed, this blocks exact file *content*
+regardless of path or name (e.g. a known-bad artifact or leaked file), not a filename.
+
+- Reuses the same `Blacklist` value object (a blob id is just a hex SHA) with the same
+  exact, O(1) matching.
+- Enforced inside the existing commit callback: for each added commit whose id is not
+  itself blacklisted, and only when the blob list is non-empty, the hook streams the
+  commit's changes (`CommitService.streamChanges`, diffed against the first parent) and
+  checks each added/modified **file** node's `Change.getContentId()`. Deletions and
+  non-file nodes are ignored. The first match rejects the push and stops streaming.
+- Cost: one diff per added commit, but only when the blob list is configured (empty →
+  no diffing, no overhead). The commit-id check remains free.
+
 ## Components
 
 ### `api.Blacklist` (immutable value object)
@@ -47,22 +63,29 @@ number of blacklisted entries.
 
 ### `hook.BlacklistPreReceiveHook implements PreRepositoryHook<RepositoryHookRequest>`
 - Registered as a **`<repository-hook>` module** (per-repository, disabled by default),
-  not an exported component. A plain POJO with a no-arg constructor; the plugin framework
-  instantiates it.
+  not an exported component. A `@Named` bean with a `@ComponentImport CommitService`
+  constructor dependency (used to stream commit changes for blob scanning); the plugin
+  framework autowires it from the plugin's Spring context.
 - `preUpdate`:
-  1. `Blacklist bl = Blacklist.parse(context.getSettings().getString("blacklist"));`
-     if `bl.isEmpty()` → `RepositoryHookResult.accepted()` (nothing configured for this repo).
-  2. Fast path: for each `RefChange`, if `bl.matches(getToHash())` → `rejected(...)`.
-  3. Deep path: `context.registerCommitCallback(new BlacklistCommitCallback(bl), RepositoryHookCommitFilter.ADDED_TO_ANY_REF)` and return `accepted()`; the callback provides the final result.
+  1. Parse both lists from settings (`blacklist`, `blobBlacklist`); if both empty →
+     `RepositoryHookResult.accepted()` (nothing configured for this repo).
+  2. Fast path (commit list only): for each `RefChange`, if the commit list matches
+     `getToHash()` → `rejected(...)`.
+  3. Deep path: `registerCommitCallback(new BlacklistCommitCallback(...), ADDED_TO_ANY_REF)`
+     and return `accepted()`; the callback provides the final result.
 - `BlacklistCommitCallback implements PreRepositoryHookCommitCallback`:
-  `onCommitAdded` checks `details.getCommit().getId()`; on match, stores a `rejected`
-  result and returns `false` to stop streaming; `getResult()` returns the accumulated result.
+  `onCommitAdded` first checks `commit.getId()` against the commit list; then, if the blob
+  list is non-empty, streams the commit's changes and checks each added/modified file's
+  blob id. On any match it stores a `rejected` result and returns `false` to stop streaming.
+- `BlobScanningCallback implements ChangeCallback`: records the first blacklisted blob id
+  among a commit's changes, skipping deletions and non-file nodes.
 
 ### Configuration form (`static/blacklist-config.soy`)
-- A Soy `<config-form>` template (`eu.igsse.bitbucket.blacklist.config`) rendering a single
-  `<textarea name="blacklist">` seeded from the current `$config['blacklist']` setting
-  (Soy auto-escapes → no XSS). The field name matches the settings key read by the hook.
-  Enable/disable and Save/Cancel are supplied by the Bitbucket hooks framework.
+- A Soy `<config-form>` template (`eu.igsse.bitbucket.blacklist.config`) rendering two
+  text areas — `<textarea name="blacklist">` and `<textarea name="blobBlacklist">` —
+  seeded from the current `$config` settings (Soy auto-escapes → no XSS). The field names
+  match the settings keys read by the hook. Enable/disable and Save/Cancel are supplied by
+  the Bitbucket hooks framework.
 - **Server-side registration (critical):** a repository-hook `<config-form>` view is rendered
   on the server, so the template is registered via a `<client-resource>` that depends on
   `com.atlassian.bitbucket.server.bitbucket-web:server-soy-templates`. A client-side-only soy
@@ -80,10 +103,15 @@ number of blacklisted entries.
 ## Testing
 - `BlacklistTest` (pure JUnit): comments, blanks, whitespace, casing, dedup, exact
   match / non-match, `isEmpty`/`size`, null-safety, O(1) contract (large list still matches).
-- `BlacklistPreReceiveHookTest` (Mockito): reads the blacklist from `Settings`; not-configured
-  and comments-only → accepted + no callback; ref-tip match → rejected; clean tips → callback
-  registered; callback rejects on blacklisted added commit and accepts on clean commits;
-  callback returns `false` to stop.
+- `BlacklistPreReceiveHookTest` (Mockito): reads both lists from `Settings`. Commit list —
+  not-configured and comments-only → accepted + no callback; ref-tip match → rejected; clean
+  tips → callback registered; callback rejects on a blacklisted added commit and accepts on
+  clean commits; callback returns `false` to stop. Blob list — only-blob-configured registers
+  a callback without inspecting ref tips; rejects a commit adding a blacklisted blob; accepts
+  non-blacklisted blobs; ignores deletions and directory nodes; skips diffing entirely when the
+  blob list is empty; commit-id match takes precedence over (and skips) blob streaming.
+- Coverage: 100% instructions/branches/lines on the hook and `Blacklist` (enforced by the
+  JaCoCo gate).
 
 ## Removed
 - The sample `MyPluginComponent`/`MyPluginComponentImpl` and their tests.

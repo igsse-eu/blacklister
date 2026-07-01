@@ -8,7 +8,7 @@
     <packaging>atlassian-plugin</packaging>
 
     <name>blacklister</name>
-    <description>Blocks pushes that introduce blacklisted commits, via a per-repository pre-receive hook configured from Repository Settings &gt; Hooks.</description>
+    <description>Blocks pushes that introduce blacklisted commits or file contents (by commit SHA or git blob SHA), via a per-repository pre-receive hook configured from Repository Settings &gt; Hooks.</description>
 
     <organization>
         <name>Intergalactic Sound and System Engineering</name>
