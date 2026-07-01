@@ -14,13 +14,15 @@ a file whose content (git blob SHA) is listed.
   checked in constant time, independent of the blacklist size. Blob scanning only runs
   when the blob list is non-empty.
 
-Target platform: Bitbucket 8.19.6 (Java 8, AMPS 9.9.1).
+Target platform: Bitbucket 8.19.6, AMPS 9.9.1. Built with JDK 17 (the version Atlassian
+recommends for Bitbucket 8.19; Java 11 and 8 are deprecated there). The plugin still
+compiles to Java 8 bytecode (`maven.compiler.target=1.8`).
 
 ## Prerequisites
 
 - [Atlassian Plugin SDK](https://developer.atlassian.com/server/framework/atlassian-sdk/)
   — provides the `atlas-mvn`, `atlas-run` and `atlas-debug` commands used below.
-- JDK 8.
+- JDK 17 (recommended for Bitbucket 8.19; JDK 11 also works but is deprecated by Atlassian).
 
 Note: use `atlas-mvn` (the SDK's Maven wrapper), not a bare `mvn`. Add `-o` to any
 command to run offline once dependencies have been cached by a first online build.
