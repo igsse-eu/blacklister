@@ -1,0 +1,22 @@
+{namespace eu.igsse.bitbucket.blacklist}
+
+/**
+ * Inline configuration form for the Commit Blacklist repository hook.
+ *
+ * Rendered by Bitbucket inside the repository Settings > Hooks page, so the surrounding
+ * admin chrome (left navigation and header) is preserved. Only the form fields are supplied
+ * here; Bitbucket provides the enable/disable toggle and the Save/Cancel controls.
+ *
+ * @param config the current hook settings
+ * @param? errors validation errors keyed by field name
+ */
+{template .config}
+<div class="field-group">
+    <label for="blacklist">{getText('blacklister.config.label')}</label>
+    <textarea class="textarea long-field" id="blacklist" name="blacklist" rows="20" wrap="off">{if $config['blacklist']}{$config['blacklist']}{/if}</textarea>
+    <div class="description">{getText('blacklister.config.description')}</div>
+    {if $errors and $errors['blacklist']}
+        <div class="error">{$errors['blacklist']}</div>
+    {/if}
+</div>
+{/template}

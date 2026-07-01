@@ -8,8 +8,7 @@ import com.atlassian.bitbucket.hook.repository.RepositoryHookCommitFilter;
 import com.atlassian.bitbucket.hook.repository.RepositoryHookRequest;
 import com.atlassian.bitbucket.hook.repository.RepositoryHookResult;
 import com.atlassian.bitbucket.repository.RefChange;
-import eu.igsse.bitbucket.api.Blacklist;
-import eu.igsse.bitbucket.api.BlacklistConfigurationService;
+import com.atlassian.bitbucket.setting.Settings;
 import eu.igsse.bitbucket.hook.BlacklistPreReceiveHook;
 import org.junit.Before;
 import org.junit.Test;
@@ -29,25 +28,31 @@ import static org.mockito.Mockito.when;
 
 public class BlacklistPreReceiveHookTest {
 
+    private static final String KEY = "blacklist";
     private static final String BAD_SHA = "0123456789abcdef0123456789abcdef01234567";
     private static final String GOOD_SHA = "fedcba9876543210fedcba9876543210fedcba98";
 
-    private BlacklistConfigurationService configurationService;
+    private Settings settings;
     private PreRepositoryHookContext context;
     private RepositoryHookRequest request;
     private BlacklistPreReceiveHook hook;
 
     @Before
     public void setUp() {
-        configurationService = mock(BlacklistConfigurationService.class);
+        settings = mock(Settings.class);
         context = mock(PreRepositoryHookContext.class);
         request = mock(RepositoryHookRequest.class);
-        hook = new BlacklistPreReceiveHook(configurationService);
+        when(context.getSettings()).thenReturn(settings);
+        hook = new BlacklistPreReceiveHook();
+    }
+
+    private void configuredBlacklist(String raw) {
+        when(settings.getString(KEY)).thenReturn(raw);
     }
 
     @Test
-    public void acceptsAndSkipsCallbackWhenBlacklistEmpty() {
-        when(configurationService.getBlacklist()).thenReturn(Blacklist.parse(""));
+    public void acceptsAndSkipsCallbackWhenBlacklistNotConfigured() {
+        configuredBlacklist(null); // hook enabled but no SHAs entered
 
         RepositoryHookResult result = hook.preUpdate(context, request);
 
@@ -57,8 +62,18 @@ public class BlacklistPreReceiveHookTest {
     }
 
     @Test
+    public void acceptsWhenBlacklistIsOnlyCommentsAndBlankLines() {
+        configuredBlacklist("# nothing to see here\n\n   \n");
+
+        RepositoryHookResult result = hook.preUpdate(context, request);
+
+        assertTrue(result.isAccepted());
+        verify(context, never()).registerCommitCallback(any(), any());
+    }
+
+    @Test
     public void rejectsWhenRefTipPointsAtBlacklistedCommit() {
-        when(configurationService.getBlacklist()).thenReturn(Blacklist.parse(BAD_SHA));
+        configuredBlacklist(BAD_SHA);
         List<RefChange> changes = Arrays.asList(refChange(GOOD_SHA), refChange(BAD_SHA));
         when(request.getRefChanges()).thenReturn(changes);
 
@@ -71,7 +86,7 @@ public class BlacklistPreReceiveHookTest {
 
     @Test
     public void registersCommitCallbackWhenTipsAreClean() {
-        when(configurationService.getBlacklist()).thenReturn(Blacklist.parse(BAD_SHA));
+        configuredBlacklist(BAD_SHA);
         List<RefChange> changes = Arrays.asList(refChange(GOOD_SHA));
         when(request.getRefChanges()).thenReturn(changes);
 
@@ -104,7 +119,7 @@ public class BlacklistPreReceiveHookTest {
     }
 
     private PreRepositoryHookCommitCallback captureRegisteredCallback() {
-        when(configurationService.getBlacklist()).thenReturn(Blacklist.parse(BAD_SHA));
+        configuredBlacklist(BAD_SHA);
         List<RefChange> changes = Arrays.asList(refChange(GOOD_SHA));
         when(request.getRefChanges()).thenReturn(changes);
 

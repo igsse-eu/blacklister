@@ -8,39 +8,30 @@ import com.atlassian.bitbucket.hook.repository.RepositoryHookCommitFilter;
 import com.atlassian.bitbucket.hook.repository.RepositoryHookRequest;
 import com.atlassian.bitbucket.hook.repository.RepositoryHookResult;
 import com.atlassian.bitbucket.repository.RefChange;
-import com.atlassian.plugin.spring.scanner.annotation.export.ExportAsService;
 import eu.igsse.bitbucket.api.Blacklist;
-import eu.igsse.bitbucket.api.BlacklistConfigurationService;
 
 import javax.annotation.Nonnull;
-import javax.inject.Inject;
-import javax.inject.Named;
 
 /**
- * Pre-receive hook that rejects any push introducing a blacklisted commit.
+ * Repository pre-receive hook that rejects any push introducing a blacklisted commit.
  *
- * <p>Registered as an exported OSGi component (rather than a {@code <repository-hook>} module) so
- * that it is invoked for every push on every repository, always on and not disable-able per repo.
- * That matches the requirement to block all pushes using a single instance-wide configuration.
+ * <p>Registered as a {@code <repository-hook>} module, so it is configured and enabled per
+ * repository (disabled by default) through the repository's Settings &rarr; Hooks page. The list of
+ * blacklisted SHAs is read from the per-repository hook {@link com.atlassian.bitbucket.setting.Settings
+ * Settings} — there is no instance-wide configuration.
  */
-@Named
-@ExportAsService({PreRepositoryHook.class})
 public class BlacklistPreReceiveHook implements PreRepositoryHook<RepositoryHookRequest> {
 
+    /** Settings key backing the configuration form's text area. */
+    static final String SETTING_BLACKLIST = "blacklist";
+
     private static final String REJECT_SUMMARY = "Push rejected by commit blacklist";
-
-    private final BlacklistConfigurationService configurationService;
-
-    @Inject
-    public BlacklistPreReceiveHook(BlacklistConfigurationService configurationService) {
-        this.configurationService = configurationService;
-    }
 
     @Nonnull
     @Override
     public RepositoryHookResult preUpdate(@Nonnull PreRepositoryHookContext context,
                                           @Nonnull RepositoryHookRequest request) {
-        Blacklist blacklist = configurationService.getBlacklist();
+        Blacklist blacklist = Blacklist.parse(context.getSettings().getString(SETTING_BLACKLIST));
         if (blacklist.isEmpty()) {
             return RepositoryHookResult.accepted();
         }

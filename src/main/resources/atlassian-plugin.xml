@@ -21,18 +21,27 @@
         <context>blacklister</context>
     </web-resource>
 
-    <!-- Admin page for editing the commit blacklist -->
-    <servlet key="blacklist-admin-servlet" name="Commit Blacklist Admin Servlet"
-             class="eu.igsse.bitbucket.servlet.BlacklistAdminServlet">
-        <description>Configures the instance-wide commit blacklist.</description>
-        <url-pattern>/blacklister/admin</url-pattern>
-    </servlet>
+    <!-- Per-repository pre-receive hook. Disabled by default; enabled and configured per
+         repository from Repository Settings > Hooks. -->
+    <repository-hook key="blacklist-hook" name="Commit Blacklist"
+                     i18n-name-key="blacklister.hook.name"
+                     class="eu.igsse.bitbucket.hook.BlacklistPreReceiveHook">
+        <description key="blacklister.hook.description">Rejects pushes that introduce a blacklisted commit.</description>
+        <icon>images/pluginIcon.png</icon>
+        <config-form name="Commit Blacklist Configuration" key="blacklist-hook-config">
+            <view>eu.igsse.bitbucket.blacklist.config</view>
+            <directory location="/static/"/>
+        </config-form>
+    </repository-hook>
 
-    <!-- Link to the admin page in the Bitbucket administration navigation -->
-    <web-item key="blacklist-admin-link" name="Commit Blacklist Admin Link"
-              section="atl.admin/admin-plugins-section" weight="100">
-        <label key="blacklister.admin.link.label">Commit Blacklist</label>
-        <link linkId="blacklist-admin-link">/plugins/servlet/blacklister/admin</link>
-    </web-item>
+    <!-- Soy template rendering the hook's inline configuration form -->
+    <web-resource key="blacklist-hook-config-soy" name="Commit Blacklist Config Soy">
+        <dependency>com.atlassian.auiplugin:ajs</dependency>
+        <transformation extension="soy">
+            <transformer key="soyTransformer"/>
+        </transformation>
+        <resource type="download" name="blacklist-config.soy.js" location="/static/blacklist-config.soy"/>
+        <context>bitbucket.page.repository.settings</context>
+    </web-resource>
 
 </atlassian-plugin>
