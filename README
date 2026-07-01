@@ -1,11 +1,63 @@
-You have successfully created an Atlassian Plugin!
+# Commit Blacklister for Atlassian Bitbucket
 
-Here are the SDK commands you'll use immediately:
+A Bitbucket Server / Data Center plugin that blocks pushes introducing blacklisted
+commits. It installs a per-repository pre-receive hook: any push whose revision list
+contains a listed commit SHA is rejected.
 
-* atlas-run   -- installs this plugin into the product and starts it on localhost
-* atlas-debug -- same as atlas-run, but allows a debugger to attach at port 5005
-* atlas-help  -- prints description for all commands in the SDK
+- **Per-repository configuration.** Enabled and configured from *Repository Settings →
+  Hooks* ("Commit Blacklist"). The hook is disabled by default.
+- **Simple config.** A single text area — one commit SHA per line; lines starting with
+  `#` are comments.
+- **Exact, O(1) matching.** SHAs are held in a hash set, so each pushed commit is checked
+  in constant time, independent of the blacklist size.
 
-Full documentation is always available at:
+Target platform: Bitbucket 8.19.6 (Java 8, AMPS 9.9.1).
 
-https://developer.atlassian.com/display/DOCS/Introduction+to+the+Atlassian+Plugin+SDK
+## Prerequisites
+
+- [Atlassian Plugin SDK](https://developer.atlassian.com/server/framework/atlassian-sdk/)
+  — provides the `atlas-mvn`, `atlas-run` and `atlas-debug` commands used below.
+- JDK 8.
+
+Note: use `atlas-mvn` (the SDK's Maven wrapper), not a bare `mvn`. Add `-o` to any
+command to run offline once dependencies have been cached by a first online build.
+
+## Build for testing
+
+Compile and package the installable plugin JAR:
+
+    atlas-mvn package
+
+The artifact is written to `target/blacklister-1.0.0.jar`. Upload it via *Manage apps →
+Upload app* in a running Bitbucket instance, or use QuickReload during development.
+
+To launch a throwaway Bitbucket with the plugin already installed (for manual UI testing):
+
+    atlas-run       # starts Bitbucket at http://localhost:7990/bitbucket
+    atlas-debug     # same, with a debugger attach point on port 5005
+
+## Run unit tests
+
+    atlas-mvn test
+
+## Run unit tests with coverage
+
+Coverage runs automatically as part of `atlas-mvn test` (JaCoCo is bound to the `test`
+phase). After the run, open the HTML report:
+
+    target/site/jacoco/index.html          # human-readable report
+    target/site/jacoco/jacoco.xml          # for CI tooling
+
+A coverage gate fails the build if bundle coverage drops below its minimums
+(instructions 95%, branches 90%, lines 95%).
+
+## Make a release package
+
+    atlas-mvn clean package
+
+`target/blacklister-<version>.jar` is the release artifact, installable through the
+Bitbucket Universal Plugin Manager. Bump `<version>` in `pom.xml` before releasing.
+
+## License
+
+Apache License 2.0 — see [LICENSE](LICENSE) and [NOTICE](NOTICE).

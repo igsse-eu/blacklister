@@ -8,7 +8,7 @@
     <packaging>atlassian-plugin</packaging>
 
     <name>blacklister</name>
-    <description>This is the eu.igsse.bitbucket:blacklister plugin for Atlassian Bitbucket Server.</description>
+    <description>Blocks pushes that introduce blacklisted commits, via a per-repository pre-receive hook configured from Repository Settings &gt; Hooks.</description>
 
     <organization>
         <name>Intergalactic Sound and System Engineering</name>
