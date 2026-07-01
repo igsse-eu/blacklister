@@ -1,0 +1,18 @@
+# Maven / build output
+target/
+*.obr
+
+# Atlassian SDK
+amps-standalone/
+/bin/
+
+# IDE
+.idea/
+*.iml
+.project
+.classpath
+.settings/
+.vscode/
+
+# OS
+.DS_Store

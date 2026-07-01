@@ -20,5 +20,19 @@
 
         <context>blacklister</context>
     </web-resource>
-    
+
+    <!-- Admin page for editing the commit blacklist -->
+    <servlet key="blacklist-admin-servlet" name="Commit Blacklist Admin Servlet"
+             class="eu.igsse.bitbucket.servlet.BlacklistAdminServlet">
+        <description>Configures the instance-wide commit blacklist.</description>
+        <url-pattern>/blacklister/admin</url-pattern>
+    </servlet>
+
+    <!-- Link to the admin page in the Bitbucket administration navigation -->
+    <web-item key="blacklist-admin-link" name="Commit Blacklist Admin Link"
+              section="atl.admin/admin-plugins-section" weight="100">
+        <label key="blacklister.admin.link.label">Commit Blacklist</label>
+        <link linkId="blacklist-admin-link">/plugins/servlet/blacklister/admin</link>
+    </web-item>
+
 </atlassian-plugin>
